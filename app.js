@@ -69,6 +69,11 @@
     const d = st.dec.get(id) || "";
     return d === "read" ? "read-" + (st.pri.get(id) || 2) : d || "triage";
   }
+  // The reading list group a paper shows in. A paper in the episode batch keeps its reading priority, as on the Mac.
+  function listGroup(st, id) {
+    const d = st.dec.get(id) || "";
+    return d === "read" || d === "episode" ? "read-" + (st.pri.get(id) || 2) : d === "later" ? "later" : null;
+  }
 
   function record(kind, paper, value) {
     records.push({id: hex(16), device, at: stamp(), kind, paper, value: String(value)});
@@ -261,10 +266,9 @@
         onUse: ids => useGroup(ids, state()),
         onOpen: id => { openId = id; render(); const r = document.getElementById("paper-" + id); if (r) r.scrollIntoView({block: "start"}); }}));
     }
-    const groups = [["Read first", id => placeOf(st, id) === "read-1"], ["Read", id => placeOf(st, id) === "read-2" || st.dec.get(id) === "episode"],
-                    ["Read sometime", id => placeOf(st, id) === "read-3"], ["Saved for later", id => st.dec.get(id) === "later"]];
-    for (const [title, test] of groups) {
-      const ps = [...st.papers.values()].filter(p => test(p.id));
+    const groups = [["Read first", "read-1"], ["Read", "read-2"], ["Read sometime", "read-3"], ["Saved for later", "later"]];
+    for (const [title, key] of groups) {
+      const ps = [...st.papers.values()].filter(p => listGroup(st, p.id) === key);
       if (!ps.length && title !== "Read first") continue;
       const g = el("section", "group"); const h = el("h2", null, title); h.append(el("span", "c", String(ps.length))); g.append(h);
       const sheet = el("div", "sheet");
