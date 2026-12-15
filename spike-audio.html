@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Research Desk: audio test</title>
+<style>
+  body { font: 17px/1.5 system-ui, sans-serif; margin: 0; padding: calc(20px + env(safe-area-inset-top)) 20px 40px; background: #dce4e0; color: #1f2a2e; }
+  h1 { font-size: 1.4rem; margin: 0 0 6px; }
+  p { margin: 0 0 14px; color: #5e6b6a; }
+  button { font: 700 1rem system-ui; padding: 14px 18px; border-radius: 10px; border: 0; background: #c7861a; color: #1f1a10; margin: 0 8px 10px 0; }
+  button.plain { background: #fbfcfa; border: 1px solid #c3cec9; }
+  #log { font: 13px/1.45 ui-monospace, monospace; white-space: pre-wrap; background: #fbfcfa; padding: 10px; border-radius: 8px; }
+</style>
+</head>
+<body>
+<h1>Audio test</h1>
+<p>A throwaway page to check that an episode keeps playing when the phone is locked. Sign in, press Play, then lock the phone for two minutes.</p>
+<button id="signin">Sign in with Google</button>
+<button id="play" class="plain" disabled>Play</button>
+<audio id="audio" preload="auto"></audio>
+<div id="log"></div>
+<script src="config.js"></script>
+<script src="https://accounts.google.com/gsi/client" async></script>
+<script>
+(() => {
+  const API = "https://www.googleapis.com/drive/v3/files";
+  const audio = document.getElementById("audio"), logBox = document.getElementById("log");
+  let token = null, urls = [], idx = 0, title = "Episode";
+  const log = msg => { logBox.textContent += new Date().toLocaleTimeString() + "  " + msg + "\n"; };
+  async function get(url, params) {
+    const u = new URL(url); for (const [k, v] of Object.entries(params || {})) u.searchParams.set(k, v);
+    const r = await fetch(u, {headers: {Authorization: "Bearer " + token}});
+    if (!r.ok) throw new Error("Drive answered " + r.status);
+    return r;
+  }
+  async function load() {
+    const files = (await (await get(API, {spaces: "appDataFolder", pageSize: "1000", fields: "files(id,name)"})).json()).files || [];
+    const parts = files.filter(f => /^episodes\/spike\/\d\d\.m4a$/.test(f.name)).sort((a, b) => a.name < b.name ? -1 : 1);
+    const t = files.find(f => f.name === "episodes/spike/title.txt");
+    if (t) title = await (await get(`${API}/${t.id}`, {alt: "media"})).text();
+    log(`${title}: ${parts.length} sections`);
+    for (const f of parts) {
+      const blob = await (await get(`${API}/${f.id}`, {alt: "media"})).blob();
+      urls.push(URL.createObjectURL(new Blob([blob], {type: "audio/mp4"})));
+      log(`loaded ${f.name} (${Math.round(blob.size / 1024)} KB)`);
+    }
+    document.getElementById("play").disabled = false;
+  }
+  function meta() {
+    if (!("mediaSession" in navigator)) { log("no Media Session support"); return; }
+    navigator.mediaSession.metadata = new MediaMetadata({title: `${title} (${idx + 1}/${urls.length})`, artist: "Research Desk"});
+    navigator.mediaSession.setActionHandler("play", () => audio.play());
+    navigator.mediaSession.setActionHandler("pause", () => audio.pause());
+    navigator.mediaSession.setActionHandler("nexttrack", () => go(idx + 1));
+    navigator.mediaSession.setActionHandler("previoustrack", () => go(idx - 1));
+  }
+  function go(i) {
+    if (i < 0 || i >= urls.length) { log("end of episode"); return; }
+    idx = i; audio.src = urls[i]; audio.play().then(() => log(`playing section ${i + 1}`), e => log("play failed: " + e.message)); meta();
+  }
+  audio.addEventListener("ended", () => { log(`section ${idx + 1} ended`); go(idx + 1); });
+  audio.addEventListener("pause", () => log("paused at " + Math.round(audio.currentTime) + " s"));
+  document.addEventListener("visibilitychange", () => log("page " + document.visibilityState + (audio.paused ? " (audio paused)" : " (audio playing)")));
+  document.getElementById("play").onclick = () => go(idx);
+  document.getElementById("signin").onclick = () => {
+    if (!(window.google && google.accounts)) { log("Google sign-in still loading, try again"); return; }
+    google.accounts.oauth2.initTokenClient({client_id: window.DESK_CONFIG.clientId, scope: "https://www.googleapis.com/auth/drive.appdata",
+      callback: r => { if (r.error) { log("sign-in failed"); return; } token = r.access_token; log("signed in"); load().catch(e => log(e.message)); }}).requestAccessToken({prompt: ""});
+  };
+})();
+</script>
+</body>
+</html>
