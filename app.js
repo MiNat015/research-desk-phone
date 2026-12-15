@@ -156,6 +156,7 @@
         const got = await (await drive("GET", `${API}/${files.get(SNAPSHOT).id}`, {alt: "media"})).json();
         if (got && got.version === 1 && got.batch) { snap = got; LS.set("snapshot", snap); }
       }
+      if (window.DeskEpisodes) await window.DeskEpisodes.sync(files);
       LS.set("synced_at", new Date().toISOString()); lastError = null;
     } catch (e) {
       lastError = e.message === "signin" ? null : (e.message || "Sync failed.");
@@ -167,7 +168,15 @@
   function soon() { clearTimeout(soonTimer); soonTimer = setTimeout(sync, 1500); }
 
   // ---- views ---------------------------------------------------------------------------------------
-  let view = location.hash === "#reading" ? "reading" : "triage", openId = null;
+  // #triage, #reading, #episodes, or #episode/<episode id>
+  function route() {
+    const h = location.hash;
+    if (h === "#reading") return ["reading", null];
+    if (h === "#episodes") return ["episodes", null];
+    if (h.startsWith("#episode/")) return ["episodes", decodeURIComponent(h.slice("#episode/".length))];
+    return ["triage", null];
+  }
+  let [view, episodeId] = route(), openId = null;
 
   function renderSync() {
     const box = document.getElementById("syncline"); box.replaceChildren();
@@ -269,7 +278,8 @@
     }
   }
 
-  const ICONS = {triage: ["M6 10.5h12v9H6z", "M7.5 7.5h9", "M9 4.5h6"], reading: ["M7 4h10v16l-5-3.5L7 20z"]};
+  const ICONS = {triage: ["M6 10.5h12v9H6z", "M7.5 7.5h9", "M9 4.5h6"], reading: ["M7 4h10v16l-5-3.5L7 20z"],
+                 episodes: ["M4.5 15v-3a7.5 7.5 0 0 1 15 0v3", "M4.5 14.5h3v5h-2a1 1 0 0 1-1-1z", "M19.5 14.5h-3v5h2a1 1 0 0 0 1-1z"]};
   function icon(name) {
     const NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg");
     for (const [k, v] of Object.entries({viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.7",
@@ -281,7 +291,7 @@
     const nav = document.getElementById("tabs"); nav.replaceChildren();
     const left = snap ? snap.batch.papers.filter(p => !st.dec.get(p.id)).length : 0;
     const toRead = snap ? [...st.papers.keys()].filter(id => ["read", "episode"].includes(st.dec.get(id))).length : 0;
-    for (const [k, label, n] of [["triage", "Triage", left], ["reading", "Reading", toRead]]) {
+    for (const [k, label, n] of [["triage", "Triage", left], ["reading", "Reading", toRead], ["episodes", "Episodes", 0]]) {
       const a = el("a"); a.href = "#" + k; if (k === view) a.setAttribute("aria-current", "page");
       a.append(icon(k), el("span", null, label));
       if (n) a.append(el("span", "count", String(n)));
@@ -291,16 +301,28 @@
 
   function render() {
     const v = document.getElementById("view"); v.replaceChildren();
-    document.getElementById("title").textContent = view === "reading" ? "Reading list" : "Triage";
+    document.getElementById("title").textContent = view === "reading" ? "Reading list" : view === "episodes" ? "Episodes" : "Triage";
     renderSync();
+    if (view === "episodes" && window.DeskEpisodes) {
+      document.getElementById("aside").textContent = "";
+      tabs(snap ? state() : {dec: new Map(), papers: new Map()});
+      if (!window.DeskEpisodes.has() && (!signedInBefore() || !haveToken())) welcome(v); else window.DeskEpisodes.render(v, episodeId);
+      return;
+    }
     if (!snap) { tabs({dec: new Map(), papers: new Map()}); if (!signedInBefore() || !haveToken()) welcome(v); else v.append(el("p", "empty", "Waiting for your Mac to share its lists.")); return; }
     const st = state(); tabs(st);
     (view === "reading" ? reading : triage)(v, st);
   }
 
-  window.addEventListener("hashchange", () => { view = location.hash === "#reading" ? "reading" : "triage"; render(); window.scrollTo(0, 0); });
+  window.addEventListener("hashchange", () => { [view, episodeId] = route(); render(); window.scrollTo(0, 0); });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") sync(); });
   setInterval(() => { if (document.visibilityState === "visible") sync(); }, 60000);
   render();
   window.DeskPhone = {state: () => state(), records: () => records, device: () => device};
+  // Drive helpers for the Episodes tab (episodes.js).
+  window.DeskDrive = {
+    writeFile, device: () => device, haveToken, soon, toast,
+    readText: async id => (await drive("GET", `${API}/${id}`, {alt: "media"})).text(),
+    readBlob: async id => (await drive("GET", `${API}/${id}`, {alt: "media"})).blob(),
+  };
 })();

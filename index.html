@@ -44,6 +44,56 @@
   .welcome { padding: 26px 22px; }
   .welcome h2 { font: 600 1.4rem/1.25 var(--serif); margin: 0 0 8px; }
   .welcome p { color: var(--muted); margin: 0 0 18px; }
+  .eplist { display: flex; flex-direction: column; gap: 10px; }
+  .eprow, .eplaying { display: block; padding: 16px 18px; color: inherit; text-decoration: none; }
+  .eprow h2 { font: 600 1.15rem/1.3 var(--serif); margin: 0 0 6px; }
+  .epmeta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; color: var(--muted); font-size: 0.88rem; }
+  .epmeta .done { color: var(--teal); }
+  .saved { color: var(--teal); font-weight: 700; }
+  .eplaying { margin: 0 0 14px; border-left: 4px solid var(--lamp); display: flex; flex-direction: column; gap: 2px; }
+  .eplaying .k, .epnow .k { color: var(--muted); font-size: 0.82rem; }
+  .eplaying span:last-child { color: var(--muted); font-size: 0.9rem; }
+
+  .epback { display: inline-block; color: var(--teal); font-weight: 700; text-decoration: none; padding: 4px 0; }
+  .ephead h2 { font: 600 1.35rem/1.25 var(--serif); margin: 6px 0 4px; }
+  .epsave { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; font-size: 0.9rem; margin: 0 0 12px; }
+  .linkish { font: inherit; color: var(--teal); background: none; border: 0; padding: 6px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .epdeck { position: sticky; top: env(safe-area-inset-top); z-index: 6; padding: 14px 16px 10px; margin: 0 0 16px; }
+  .epnow { margin: 0 0 6px; display: flex; flex-direction: column; }
+  .epnow strong { font: 600 1rem/1.3 var(--serif); }
+  .epdeck input[type=range] { width: 100%; accent-color: var(--lamp); margin: 4px 0 0; }
+  .eptimes { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+  .epcontrols { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 6px 0 4px; }
+  .epbtn { font: 700 0.9rem var(--ui); color: var(--ink); background: none; border: 1px solid var(--rule); border-radius: 999px; padding: 0 14px; height: 44px; white-space: nowrap; }
+  .epplay { font: 700 1.02rem var(--ui); background: var(--lamp); color: #1f1a10; border: 0; border-radius: 999px; width: 92px; height: 52px; }
+  .eprow2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.88rem; }
+  .epspeed { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.85rem; }
+  .epspeed select { font: inherit; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); }
+  .epstatus { margin: 6px 0 0; color: var(--warn); font-size: 0.88rem; min-height: 0; }
+  .epstatus:empty { display: none; }
+
+  .eptext { padding: 0 2px 40px; }
+  .epsec { margin: 0 0 18px; }
+  .epsechead { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 18px 0 4px; }
+  .epsechead h3 { font: 600 1.08rem/1.3 var(--serif); margin: 0; flex: 1 1 100%; }
+  .epsec.playing .epsechead h3 { color: var(--teal); }
+  .muted { color: var(--muted); font-size: 0.86rem; }
+  .small { font-size: 0.82rem; }
+  .tp { font: 1.02rem/1.6 var(--serif); margin: 0 0 12px; padding: 2px 8px; margin-left: -8px; border-left: 3px solid transparent; }
+  .tp.now { border-left-color: var(--lamp); background: var(--lamp-soft); }
+  .epqs:empty { display: none; }
+  .epqs { margin: -4px 0 12px 10px; display: flex; flex-direction: column; gap: 8px; }
+  .epq { background: var(--paper); border-left: 3px solid var(--teal); padding: 8px 12px; border-radius: 0 6px 6px 0; font-size: 0.92rem; }
+  .epq p { margin: 0 0 4px; }
+  .epq .quote, .epsheet .quote { font-family: var(--serif); font-style: italic; color: var(--muted); }
+  .epq .answer { color: var(--teal); }
+  .epqacts { display: flex; gap: 16px; }
+  .epaddq { position: fixed; left: 0; right: 0; bottom: calc(var(--bar-h) + 10px + env(safe-area-inset-bottom)); display: flex; justify-content: center; z-index: 40; }
+  .epaddq[hidden], .epsheet[hidden] { display: none; }
+  .epsheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 70; background: var(--paper); padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+             box-shadow: 0 -10px 30px -12px rgba(31, 42, 46, 0.45); border-radius: 12px 12px 0 0; }
+  .epsheet textarea { width: 100%; box-sizing: border-box; font: 1rem/1.45 var(--ui); padding: 10px; border: 1px solid var(--rule); border-radius: 8px; }
+  .epsheetacts { display: flex; gap: 8px; margin-top: 10px; }
 </style>
 </head>
 <body class="desk-app phone">
@@ -56,6 +106,7 @@
 <script src="config.js"></script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script src="paper.js"></script>
+<script src="episodes.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
