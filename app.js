@@ -38,7 +38,6 @@
     const h = Math.round(mins / 60); if (h < 24) return `${h} h ago`;
     const d = Math.round(h / 24); return d === 1 ? "yesterday" : `${d} days ago`;
   }
-  const doiUrl = p => p.doi ? "https://doi.org/" + encodeURIComponent(p.doi).replace(/%2F/g, "/") : null;
 
   // Same time format as the Mac ("2026-12-14T10:19:54.335000+00:00"), always later than this phone's last change.
   function stamp() {
@@ -168,9 +167,7 @@
   function soon() { clearTimeout(soonTimer); soonTimer = setTimeout(sync, 1500); }
 
   // ---- views ---------------------------------------------------------------------------------------
-  let view = location.hash === "#reading" ? "reading" : "triage", openAbstract = false;
-  const QUESTIONS = [["decision", "Decision"], ["baseline", "Baseline"], ["external", "External"], ["outcome", "Outcome"], ["code", "Code"]];
-  const MARK = {"yes": "✓", "no": "✗", "not stated": "?"};
+  let view = location.hash === "#reading" ? "reading" : "triage", openId = null;
 
   function renderSync() {
     const box = document.getElementById("syncline"); box.replaceChildren();
@@ -194,24 +191,7 @@
   function card(p, st) {
     const c = el("article", "sheet card"); c.setAttribute("aria-label", p.title);
     const src = el("div", "src"); src.append(el("span", null, p.journal || ""), el("span", null, p.pub_date || "")); c.append(src);
-    c.append(el("h2", null, p.title || "(untitled)"));
-    const k = p.card;
-    if (k) {
-      c.append(el("p", "summary", k.summary));
-      if (k.why) { const w = el("p", "why"); if (k.aim && k.aim !== "none") w.append(el("b", null, (snap.aims || {})[k.aim] || k.aim)); w.append(document.createTextNode(k.why)); c.append(w); }
-      const ul = el("ul", "checks");
-      for (const [key, label] of QUESTIONS) {
-        const a = (k.answers || {})[key] || {answer: "not stated"};
-        const li = el("li", a.answer === "yes" ? "yes" : a.answer === "no" ? "no" : "", label); li.append(el("span", null, MARK[a.answer] || "?")); ul.append(li);
-      }
-      c.append(ul);
-    } else c.append(el("p", "nocard", "No card for this paper yet. The abstract is below."));
-    const links = el("div", "links");
-    const ab = el("button", null, openAbstract || !k ? "Hide abstract" : "Show abstract");
-    ab.onclick = () => { openAbstract = !(openAbstract || !k); render(); }; links.append(ab);
-    const url = doiUrl(p); if (url) { const a = el("a", null, "Open paper"); a.href = url; a.target = "_blank"; a.rel = "noopener"; links.append(a); }
-    c.append(links);
-    if (openAbstract || !k) c.append(el("p", "abstract", p.abstract || "No abstract available."));
+    c.append(el("h2", null, p.title || "(untitled)"), DeskPaper.details(p, snap.aims));
     // swipe right to read, left to skip
     let x0 = null, dx = 0;
     c.addEventListener("pointerdown", e => { if (e.pointerType !== "touch") return; x0 = e.clientX; dx = 0; c.classList.add("dragging"); });
@@ -223,7 +203,7 @@
   }
   function decide(id, place) {
     const said = {"read-1": "Marked read first", "read-2": "Marked read", later: "Saved for later", skip: "Skipped", episode: "Added to the episode batch"}[place];
-    openAbstract = false; move(id, place, said);
+    move(id, place, said);
   }
 
   function triage(v, st) {
@@ -247,14 +227,6 @@
     v.append(acts);
   }
 
-  function moveMenu(id, st) {
-    const sel = el("select", "move"); sel.setAttribute("aria-label", "Move to another list");
-    const head = el("option", null, "Move to…"); head.value = ""; head.disabled = true; head.selected = true; sel.append(head);
-    const here = placeOf(st, id);
-    for (const [v, label] of Object.entries(PLACE_NAME)) { const o = el("option", null, v === here ? `${label} (now)` : label); o.value = v; o.disabled = v === here; sel.append(o); }
-    sel.onchange = () => { const v = sel.value; sel.value = ""; move(id, v); };
-    return sel;
-  }
   function reading(v, st) {
     document.getElementById("aside").textContent = "";
     const groups = [["Read first", id => placeOf(st, id) === "read-1"], ["Read", id => placeOf(st, id) === "read-2" || st.dec.get(id) === "episode"],
@@ -266,12 +238,9 @@
       const sheet = el("div", "sheet");
       if (!ps.length) sheet.append(el("p", "empty", "Nothing here yet."));
       for (const p of ps) {
-        const r = el("div", "paper-row"); const t = el("div", "t"); const url = doiUrl(p);
-        if (url) { const a = el("a", null, p.title); a.href = url; a.target = "_blank"; a.rel = "noopener"; t.append(a); } else t.textContent = p.title;
-        r.append(t, el("div", "m", [p.journal, p.pub_date].filter(Boolean).join(", ")));
-        if (p.card && p.card.summary) r.append(el("div", "why", p.card.summary));
-        const acts = el("div", "acts"); const done = el("button", "btn", "Finished"); done.onclick = () => move(p.id, "done", "Marked finished");
-        acts.append(moveMenu(p.id, st), done); r.append(acts); sheet.append(r);
+        sheet.append(DeskPaper.row(p, {aims: snap.aims, open: p.id === openId, here: placeOf(st, p.id),
+          onToggle: id => { openId = openId === id ? null : id; render(); },
+          onPick: place => move(p.id, place)}));
       }
       g.append(sheet); v.append(g);
     }
