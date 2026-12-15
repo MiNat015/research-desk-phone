@@ -73,7 +73,7 @@
 
   // A row that opens in place. `here` is the paper's list now ("read-2", "later", ...).
   function row(p, o) {
-    const r = el("div", "prow" + (o.open ? " open" : ""));
+    const r = el("div", "prow" + (o.open ? " open" : "")); r.id = "paper-" + p.id;
     const head = el("button", "phead"); head.setAttribute("aria-expanded", String(!!o.open));
     head.append(el("span", "t", p.title || "(untitled)"));
     const aim = p.card && p.card.aim && p.card.aim !== "none" ? ((o.aims || {})[p.card.aim] || p.card.aim) : null;
@@ -85,5 +85,38 @@
     return r;
   }
 
-  window.DeskPaper = {details, placePicker, row, doiUrl};
+  // Suggested episodes: small groups of related papers from the reading list, each ready to send to the episode batch.
+  // o: {byId: Map, inEpisode(id), onUse(ids), onOpen(id), making, error, onAgain (optional)}
+  function groups(list, o) {
+    const sec = el("section", "egroups"); sec.setAttribute("aria-label", "Suggested episodes");
+    const head = el("div", "ehead");
+    head.append(el("h2", null, "Suggested episodes"));
+    if (o.onAgain && !o.making) { const b = el("button", "linkish", "Suggest again"); b.onclick = o.onAgain; head.append(b); }
+    sec.append(head);
+    const shown = list.map(g => ({...g, ids: g.ids.filter(id => o.byId.has(id))})).filter(g => g.ids.length >= 2);
+    if (o.making) sec.append(el("p", "ehelp", "Grouping your reading list…"));
+    else if (o.error && !shown.length) sec.append(el("p", "ehelp", o.error));
+    else if (!shown.length) sec.append(el("p", "ehelp", "No groups yet. They appear when your reading list has related papers."));
+    else sec.append(el("p", "ehelp", "Related papers from your reading list, about 10 minutes each."));
+    const wrap = el("div", "elist");
+    for (const g of shown) {
+      const c = el("article", "sheet egroup");
+      c.append(el("h3", null, g.theme), el("p", "emeta", `${g.ids.length} papers, about ${3 * g.ids.length} min`));
+      if (g.why) c.append(el("p", "ewhy", g.why));
+      const ul = el("ul", "etitles");
+      for (const id of g.ids) {
+        const li = el("li"); const b = el("button", null, o.byId.get(id).title || id);
+        if (o.inEpisode(id)) li.className = "in";
+        b.onclick = () => o.onOpen(id); li.append(b); ul.append(li);
+      }
+      c.append(ul);
+      if (g.ids.every(id => o.inEpisode(id))) c.append(el("p", "edone", "In the episode batch"));
+      else { const use = el("button", "btn lamp", "Use these"); use.onclick = () => o.onUse(g.ids); c.append(use); }
+      wrap.append(c);
+    }
+    sec.append(wrap);
+    return sec;
+  }
+
+  window.DeskPaper = {details, placePicker, row, groups, doiUrl};
 })();

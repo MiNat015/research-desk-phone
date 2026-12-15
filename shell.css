@@ -160,3 +160,30 @@ select.move:hover { color: var(--ink); border-color: var(--muted); }
   .pgroup { display: flex; }
   .pbtn { flex: 1; padding: 0 6px; }
 }
+
+/* Suggested episodes: groups of related papers above the reading list */
+.egroups { margin: 0 0 26px; }
+.ehead { display: flex; align-items: baseline; gap: 14px; }
+.ehead h2 { font: 600 1.15rem/1.3 var(--serif); margin: 0; }
+.ehead .linkish { font: inherit; font-size: 0.88rem; color: var(--muted); background: none; border: 0; padding: 6px 0; cursor: pointer;
+                  text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--rule); }
+.ehelp { color: var(--muted); font-size: 0.9rem; margin: 2px 0 10px; }
+.elist { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 12px; }
+.egroup { padding: 16px 18px; display: flex; flex-direction: column; border-top: 3px solid var(--lamp); }
+.egroup h3 { font: 600 1.05rem/1.3 var(--serif); margin: 0; }
+.egroup .emeta { color: var(--muted); font-size: 0.84rem; margin: 2px 0 8px; }
+.egroup .ewhy { font-size: 0.92rem; margin: 0 0 8px; }
+.etitles { list-style: none; margin: 0 0 12px; padding: 0; flex: 1; }
+.etitles li { border-top: 1px solid var(--rule); }
+.etitles button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 8px 0; color: var(--ink);
+                  font: 0.92rem/1.35 var(--serif); cursor: pointer; }
+.etitles li.in button::after { content: "In the batch"; margin-left: 8px; font: 700 0.72rem var(--ui); color: var(--teal); }
+.egroup .btn { align-self: flex-start; }
+.egroup .edone { color: var(--teal); font-weight: 700; font-size: 0.9rem; margin: 0; padding: 10px 0; }
+@media (hover: hover) { .etitles button:hover { text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; } }
+@media (max-width: 760px) {
+  .elist { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 10px; margin: 0 -16px; padding: 2px 16px 8px;
+           scrollbar-width: none; }
+  .elist::-webkit-scrollbar { display: none; }
+  .egroup { flex: 0 0 86%; scroll-snap-align: center; }
+}

@@ -227,8 +227,31 @@
     v.append(acts);
   }
 
+  function moveMany(ids, place, said) {
+    const st = state(), moved = [];
+    for (const id of ids) { const from = placeOf(st, id); if (from !== place) { goTo(id, place); moved.push([id, from]); } }
+    if (!moved.length) return;
+    toast(said, {label: "Undo", run: () => { for (const [id, from] of moved) goTo(id, from); toast("Undone"); render(); soon(); }});
+    render(); soon();
+  }
+  function useGroup(ids, st) {
+    const fresh = ids.filter(id => st.dec.get(id) !== "episode");
+    const have = [...st.dec.values()].filter(v => v === "episode").length;
+    if (have + fresh.length > EPISODE_MAX) {
+      toast(have >= EPISODE_MAX ? `The episode batch is full (${EPISODE_MAX}).` : `The episode batch has room for ${EPISODE_MAX - have} more.`);
+      return;
+    }
+    moveMany(fresh, "episode", `Added ${fresh.length} to the episode batch`);
+  }
+
   function reading(v, st) {
     document.getElementById("aside").textContent = "";
+    const onList = new Map([...st.papers].filter(([id]) => ["read", "episode"].includes(st.dec.get(id))));
+    if (snap.episode_groups) {
+      v.append(DeskPaper.groups(snap.episode_groups, {byId: onList, inEpisode: id => st.dec.get(id) === "episode",
+        onUse: ids => useGroup(ids, state()),
+        onOpen: id => { openId = id; render(); const r = document.getElementById("paper-" + id); if (r) r.scrollIntoView({block: "start"}); }}));
+    }
     const groups = [["Read first", id => placeOf(st, id) === "read-1"], ["Read", id => placeOf(st, id) === "read-2" || st.dec.get(id) === "episode"],
                     ["Read sometime", id => placeOf(st, id) === "read-3"], ["Saved for later", id => st.dec.get(id) === "later"]];
     for (const [title, test] of groups) {
